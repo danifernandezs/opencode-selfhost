@@ -2,19 +2,19 @@
 
 [![GitHub](https://img.shields.io/badge/GitHub-Repo-181717?style=flat-square&logo=github)](https://github.com/danifernandezs/opencode-selfhost) [![License: CC BY-SA 4.0](https://img.shields.io/badge/License-CC_BY--SA_4.0-blue?style=flat-square)](https://creativecommons.org/licenses/by-sa/4.0/)
 
-Self-hosted [OpenCode](https://opencode.ai) server running in Docker behind a Caddy reverse proxy with automatic HTTPS. Connect from any machine via TUI (`opencode attach`). Only the API endpoints required by the TUI are exposed, the web UI and all other endpoints are blocked.
+Self-hosted [OpenCode](https://opencode.ai) v2 server running in Docker behind a Caddy reverse proxy with automatic HTTPS. Connect from any machine via TUI (`opencode --server`). Only the API endpoints under `/api/*` are exposed, the web UI and all other endpoints are blocked.
 
 ## How it works
 
 ```
 [Your laptop / workstation]
         │
-        │  opencode attach https://oc.yourdomain.com
+        │  opencode --server https://oc.yourdomain.com
         ▼
 ┌─────────────────────────────────────────┐
 │  Caddy :443 (TLS auto, Let's Encrypt)   │
-│    ↓ API whitelist (TUI endpoints only) │
-│  opencode web :4096 (localhost only)    │
+│    ↓ /api/* only (web UI blocked)       │
+│  opencode serve :4096 (localhost only)  │
 │    ↓                                    │
 │  opencode.db + projects/ (volumes)      │
 └─────────────────────────────────────────┘
@@ -42,7 +42,7 @@ The server holds your sessions, projects, and tools. You connect to it remotely,
 
    ```bash
    cp .env.example .env
-   # Edit .env: set DOMAIN and OPENCODE_SERVER_PASSWORD
+   # Edit .env: set DOMAIN and OPENCODE_PASSWORD
    # Generate a password: openssl rand -base64 32
    ```
 
@@ -66,13 +66,15 @@ The server holds your sessions, projects, and tools. You connect to it remotely,
 Connect from any machine:
 
 ```bash
-# TUI (from any terminal with opencode installed)
-opencode attach https://oc.yourdomain.com \
-  --password your-server-password \
-  --dir /projects/my-project
+# TUI (from any terminal with OpenCode v2 installed)
+OPENCODE_PASSWORD=your-server-password \
+  opencode --server https://oc.yourdomain.com /projects/my-project
 ```
 
-> The web UI is blocked by default. Only the API endpoints used by `opencode attach` are proxied by Caddy.
+> The password is passed to the client through `OPENCODE_PASSWORD` and sent as
+> Basic auth (username `opencode`). Other HTTP clients work the same way:
+> `curl -u opencode:your-server-password https://oc.yourdomain.com/api/info`.
+> The web UI is blocked by Caddy: only `/api/*` endpoints are proxied.
 
 ## Configuration
 
@@ -81,11 +83,45 @@ opencode attach https://oc.yourdomain.com \
 | Variable | Description |
 |----------|-------------|
 | `DOMAIN` | Domain name for Caddy TLS (e.g. `oc.yourdomain.com`) |
-| `OPENCODE_SERVER_PASSWORD` | Basic auth password for the server |
+| `OPENCODE_PASSWORD` | Server password (Basic auth, username `opencode`) |
 
 ### LLM provider (`opencode.json`)
 
 See [`opencode.json.example`](opencode.json.example) for the template. Configure your OpenAI-compatible endpoint, API key, and model definitions (cost, context limits, output limits).
+
+## Upgrading
+
+### From V1 (before OpenCode 2.x)
+
+1. **Back up your data** before touching anything:
+
+   ```bash
+   docker run --rm -v opencode-selfhost_opencode-data:/data -v "$PWD:/backup" alpine \
+     tar czf /backup/opencode-data-backup.tar.gz -C /data .
+   ```
+
+2. **Rename the password variable** in your `.env`:
+   `OPENCODE_SERVER_PASSWORD` → `OPENCODE_PASSWORD` (V2 ignores the old name
+   and would generate a random password on every start).
+
+3. Pull and restart:
+
+   ```bash
+   git pull && docker compose pull && docker compose up -d
+   ```
+
+4. Update your clients: OpenCode v2 uses `opencode --server <url>` instead of
+   the old `opencode attach`. Old v1 clients cannot connect to a v2 server.
+
+> OpenCode v2 reads the same data directory (`/root/.local/share/opencode`) and
+> ships a built-in V1 migration for old sessions.
+
+### To a newer OpenCode version
+
+The base image is pinned. To move to a new release, change `OPENCODE_VERSION`
+in the `Dockerfile` to the desired tag (see
+[releases](https://github.com/anomalyco/opencode/releases)), then build and
+push — Watchtower picks the new image up on your VPS automatically.
 
 ## Data persistence
 
