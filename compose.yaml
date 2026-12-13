@@ -1,10 +1,11 @@
 services:
   opencode:
-    image: ghcr.io/danifernandezs/opencode-selfhost:latest
+    image: ghcr.io/danifernandezs/opencode-selfhost:v2
     build: .
-    command: ["web", "--hostname", "0.0.0.0", "--port", "4096"]
+    pull_policy: always
+    command: ["serve", "--hostname", "0.0.0.0", "--port", "4096"]
     environment:
-      OPENCODE_SERVER_PASSWORD: ${OPENCODE_SERVER_PASSWORD}
+      OPENCODE_PASSWORD: ${OPENCODE_PASSWORD}
     volumes:
       - opencode-data:/root/.local/share/opencode
       - opencode-cache:/root/.cache/opencode
@@ -12,10 +13,11 @@ services:
       - ./projects:/projects
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:4096/global/health"]
-      interval: 30s
+      test: ["CMD", "wget", "-qO-", "http://opencode:${OPENCODE_PASSWORD}@127.0.0.1:4096/api/info"]
+      interval: 10s
       timeout: 5s
       retries: 3
+      start_period: 15s
 
   caddy:
     image: caddy:2.11.4-alpine
@@ -29,7 +31,8 @@ services:
       - caddy-data:/data
       - caddy-config:/config
     depends_on:
-      - opencode
+      opencode:
+        condition: service_healthy
     restart: unless-stopped
 
   watchtower:

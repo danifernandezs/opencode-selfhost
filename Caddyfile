@@ -1,6 +1,7 @@
 {$DOMAIN} {
+	# OpenCode V2: every API endpoint (including event WebSockets) lives under /api/*
 	@api {
-		path /global/* /control/* /control-plane/* /event* /config* /experimental/* /file* /instance/* /mcp* /permission* /project* /pty* /question* /provider* /session* /sync* /tui* /workspace* /agent* /command* /log* /find* /lsp* /formatter* /path* /vcs* /auth*
+		path /api/*
 	}
 
 	handle @api {
