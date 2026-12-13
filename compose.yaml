@@ -13,7 +13,7 @@ services:
       - ./projects:/projects
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://opencode:${OPENCODE_PASSWORD}@127.0.0.1:4096/api/info"]
+      test: ["CMD", "curl", "-fsS", "-u", "opencode:${OPENCODE_PASSWORD}", "http://127.0.0.1:4096/api/info"]
       interval: 10s
       timeout: 5s
       retries: 3
