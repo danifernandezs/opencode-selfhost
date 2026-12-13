@@ -63,13 +63,23 @@ The server holds your sessions, projects, and tools. You connect to it remotely,
 
 ## Usage
 
-Connect from any machine:
+OpenCode v2 clients send their **working directory** to the server as the session location. That path must exist on *both* machines: the client validates it locally (never reading code from it), while the server works on the real code in its `/projects` volume.
 
-```bash
-# TUI (from any terminal with OpenCode v2 installed)
-OPENCODE_PASSWORD=your-server-password \
-  opencode --server https://oc.yourdomain.com /projects/my-project
-```
+1. **Create a matching empty directory locally, once:**
+
+   ```bash
+   sudo mkdir -p /projects && sudo chown "$USER" /projects
+   mkdir -p /projects/my-project
+   ```
+
+2. **Connect:**
+
+   ```bash
+   OPENCODE_PASSWORD=your-server-password \
+     opencode --server https://oc.yourdomain.com /projects/my-project
+   ```
+
+Already inside the TUI? Switch projects with the `/cd` slash command (e.g. `/cd /projects/other-project`) — it moves the session to a server-side directory.
 
 > The password is passed to the client through `OPENCODE_PASSWORD` and sent as
 > Basic auth (username `opencode`). Other HTTP clients work the same way:

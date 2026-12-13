@@ -25,12 +25,18 @@ Runs [OpenCode](https://opencode.ai) v2 as a remote server inside Docker, behind
 
 ## Usage
 
-Connect from any machine with OpenCode v2 installed:
+Connect from any machine with OpenCode v2 installed. The client sends its
+working directory to the server as the session location, so the path must
+exist on both machines — create an empty local directory with the same path
+(the code lives only on the server):
 
 ```bash
+mkdir -p /projects/my-project
 OPENCODE_PASSWORD=your-server-password \
   opencode --server https://oc.yourdomain.com /projects/my-project
 ```
+
+Inside the TUI, switch projects with the `/cd` slash command.
 
 ## License
 
